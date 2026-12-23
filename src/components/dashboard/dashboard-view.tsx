@@ -38,6 +38,7 @@ import { FinancialOverviewSection } from "@/components/dashboard/financial-overv
 import { IncomeVsExpenditureChart } from "@/components/dashboard/income-vs-expenditure-chart";
 import { RecentTransactions } from "@/components/dashboard/recent-transactions";
 import { SpendingBreakdown } from "@/components/dashboard/spending-breakdown";
+import { SpendingHeatmap } from "@/components/dashboard/spending-heatmap";
 import { TransactionEditModal } from "@/components/dashboard/transaction-edit-modal";
 
 export function DashboardView() {
@@ -323,6 +324,12 @@ export function DashboardView() {
               buckets={buckets}
               currency={currency}
               grouping={activeGrouping}
+            />
+
+            {/* Spending activity heatmap */}
+            <SpendingHeatmap
+              transactions={filteredTransactions}
+              currency={currency}
             />
 
             {/* 5. Recent transactions */}
