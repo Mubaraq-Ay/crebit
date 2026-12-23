@@ -7,6 +7,8 @@
 
 Use **Transactions** to search descriptions and categories, filter by type, category, and date, or edit a row. Edits appear on the dashboard and in subsequent downloads. The explorer and dashboard each have their own filters, and downloads use the dashboard's date filter.
 
+Dashboard insights use the selected dates, currency, and cash-flow grouping. They show spending concentration, the highest spending period when at least two periods contain spending, and how often spending exceeded income among periods with recorded cash activity. Internal transfers and inactive periods are excluded from these insights.
+
 ## CSV
 
 The CSV contains every normalized transaction in the selected period, including rows beyond the dashboard's recent-transactions list. Its columns are date, description, category, type, amount, and currency. Amounts are non-negative, with direction in the type column. Dates use YYYY-MM-DD. The file uses UTF-8 and quotes text fields. Text that could be interpreted as a spreadsheet formula is prefixed with an apostrophe.

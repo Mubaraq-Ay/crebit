@@ -40,6 +40,7 @@ import { CashFlowTrendsChart } from "@/components/dashboard/cash-flow-trends-cha
 import { DateRangeFilterControl } from "@/components/dashboard/date-range-filter";
 import { DashboardEmptyState } from "@/components/dashboard/empty-state";
 import { FinancialOverviewSection } from "@/components/dashboard/financial-overview";
+import { FinancialInsights } from "@/components/dashboard/financial-insights";
 import { IncomeVsExpenditureChart } from "@/components/dashboard/income-vs-expenditure-chart";
 import { RecentTransactions } from "@/components/dashboard/recent-transactions";
 import { SpendingBreakdown } from "@/components/dashboard/spending-breakdown";
@@ -383,6 +384,12 @@ export function DashboardView() {
 
             {/* 1. Financial overview */}
             <FinancialOverviewSection overview={overview} currency={currency} />
+            <FinancialInsights
+              categories={categoryBreakdown}
+              buckets={buckets}
+              grouping={activeGrouping}
+              currency={currency}
+            />
 
             {/* 2 & 3. Income vs expenditure + Spending breakdown */}
             <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
