@@ -1,4 +1,5 @@
 import type { CurrencyCode, Transaction } from "./types.ts";
+import { DEFAULT_CURRENCY } from "./currency.ts";
 
 export type HeatmapIntensityLevel = 0 | 1 | 2 | 3 | 4;
 export type HeatmapDayState = "empty" | "no-spend" | "spend";
@@ -157,7 +158,7 @@ export function buildSpendingHeatmapGrid(
   windowStart?: string,
   windowEnd?: string
 ): HeatmapGridData {
-  const normalizedCurrency = (activeCurrency || "USD").toUpperCase();
+  const normalizedCurrency = (activeCurrency || DEFAULT_CURRENCY).toUpperCase();
 
   const matchingCurrencyTx = transactions.filter((tx) => {
     const itemCurrency = (tx as Transaction & { currency?: string }).currency;

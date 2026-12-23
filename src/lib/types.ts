@@ -24,6 +24,8 @@ export interface Transaction {
 export interface StatementData {
   fileName: string;
   detectedCurrency: CurrencyCode;
+  /** Older imports did not check whether the statement contained mixed currencies. */
+  currencyValidated?: true;
   importedAt: string;
   transactions: Transaction[];
 }

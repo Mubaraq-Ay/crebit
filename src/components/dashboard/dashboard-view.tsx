@@ -53,6 +53,7 @@ export function DashboardView() {
   } = useStatementStore();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const importInProgress = useRef(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -63,7 +64,7 @@ export function DashboardView() {
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
 
   const allTransactions = useMemo(
-    () => statement?.transactions ?? [],
+    () => statement?.currencyValidated ? statement.transactions : [],
     [statement]
   );
 
@@ -108,6 +109,8 @@ export function DashboardView() {
   );
 
   const handleFile = async (file: File) => {
+    if (importInProgress.current) return;
+    importInProgress.current = true;
     setImportError(null);
     setImportNotice(null);
     setIsImporting(true);
@@ -134,6 +137,7 @@ export function DashboardView() {
         "Failed to read the selected file. Please try another CSV, PDF, or Excel statement."
       );
     } finally {
+      importInProgress.current = false;
       setIsImporting(false);
     }
   };
@@ -166,6 +170,8 @@ export function DashboardView() {
             </label>
             <select
               id="currency-select"
+              disabled={!statement?.currencyValidated || isImporting}
+              title="Correct the statement currency without converting transaction amounts"
               value={currency}
               onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
               className="h-8 max-w-[82px] rounded-full border border-border bg-surface px-2.5 text-[12px] font-medium text-ink shadow-card focus:border-accent focus:outline-none sm:h-9 sm:max-w-none sm:px-3 sm:text-[13px]"
@@ -211,6 +217,7 @@ export function DashboardView() {
             {statement && (
               <button
                 type="button"
+                disabled={isImporting}
                 onClick={() => {
                   clearStatement();
                   setImportNotice(null);
@@ -256,12 +263,14 @@ export function DashboardView() {
               ))}
             </div>
           </div>
-        ) : !statement ? (
+        ) : !statement?.currencyValidated ? (
           <div className="py-10">
             <DashboardEmptyState
               onFileSelected={(file) => void handleFile(file)}
               isImporting={isImporting}
-              error={importError}
+              error={importError ?? (statement
+                ? "Re-import your statement so Crebit can verify its currency before showing totals."
+                : null)}
             />
           </div>
         ) : (

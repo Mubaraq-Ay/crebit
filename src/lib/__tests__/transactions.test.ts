@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 import { formatMoney, detectCurrencyFromText } from "../currency.ts";
 import { parseCsvStatement, parseTabularRows } from "../csv-parser.ts";
 import { parsePdfTextLines } from "../pdf-parser.ts";
+import { parseStatementFile } from "../statement-parser.ts";
+import * as XLSX from "xlsx";
 import {
   calculateCategoryBreakdown,
   calculateOverview,
@@ -192,6 +194,56 @@ describe("date range filtering and grouping", () => {
 });
 
 describe("parseCsvStatement", () => {
+  it("rejects mixed row currencies and defaults unmarked statements to NGN", () => {
+    const mixed = parseCsvStatement(
+      "Date,Amount,Currency\n2025-01-01,100,NGN\n2025-01-02,20,USD",
+      "mixed.csv"
+    );
+    assert.equal(mixed.data, null);
+    assert.match(mixed.error ?? "", /multiple currencies/);
+    const mixedAmounts = parseCsvStatement(
+      "Date,Amount\n2025-01-01,ZAR 100\n2025-01-02,CHF 20",
+      "mixed-amounts.csv"
+    );
+    assert.match(mixedAmounts.error ?? "", /multiple currencies/);
+    const unmarked = parseCsvStatement("Date,Amount\n2025-01-01,100", "local.csv");
+    assert.equal(unmarked.data?.detectedCurrency, "NGN");
+    assert.equal(unmarked.data?.currencyValidated, true);
+  });
+
+  it("handles value dates, debit direction, multiline fields, and invalid dates", () => {
+    const result = parseCsvStatement(
+      'Date,Value Date,Description,Amount,Type\n05/06/2025,06/06/2025,"Shop\nLagos","1.234,56",DR\n2025-02-31,2025-03-01,Invalid,10,CR',
+      "statement.csv"
+    );
+    assert.equal(result.skippedRows, 1);
+    assert.deepEqual(result.data?.transactions[0], {
+      id: "tx-1-2025-06-05",
+      date: "2025-06-05",
+      description: "Shop\nLagos",
+      category: "Uncategorized",
+      amount: 1234.56,
+      type: "expense",
+    });
+  });
+
+  it("reconciles Excel imports with value dates and debit and credit columns", async () => {
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+      ["Date", "Value Date", "Debit", "Credit", "Currency"],
+      ["2025-01-01", "2025-01-02", "", 100, "NGN"],
+      [new Date(2025, 5, 5), "2025-06-06", 20, "", "NGN"],
+    ]), "Statement");
+    for (const bookType of ["xlsx", "xls"] as const) {
+      const bytes = XLSX.write(workbook, { type: "array", bookType });
+      const result = await parseStatementFile(new File([bytes], "statement." + bookType));
+      assert.ok(result.data, result.error ?? undefined);
+      assert.equal(result.data.detectedCurrency, "NGN");
+      assert.equal(result.data.transactions[1].date, "2025-06-05");
+      assert.equal(calculateOverview(result.data.transactions).netCashFlow, 80);
+    }
+  });
+
   it("parses signed amount CSV statements and detects currency", () => {
     const csv = [
       "Date,Description,Category,Amount",
@@ -247,6 +299,23 @@ describe("parseCsvStatement", () => {
 });
 
 describe("parsePdfTextLines", () => {
+  it("rejects mixed currencies across PDF lines", () => {
+    const result = parsePdfTextLines([
+      "2025-01-01 Salary NGN 100.00 CR",
+      "2025-01-02 Payment USD 20.00 DR",
+    ], "mixed.pdf");
+    assert.equal(result.data, null);
+    assert.match(result.error ?? "", /multiple currencies/);
+  });
+
+  it("does not split an ungrouped amount or take a reference number as money", () => {
+    const result = parsePdfTextLines([
+      "2025-01-01 Purchase REF 81273 1250.00 DR",
+    ], "statement.pdf");
+    assert.equal(result.data?.transactions[0].amount, 1250);
+    assert.equal(result.data?.transactions[0].description, "Purchase REF 81273");
+  });
+
   it("extracts transactions with written dates, running balances, and CR/DR markers", () => {
     const lines = [
       "Statement Currency: GBP",

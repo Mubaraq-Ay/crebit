@@ -1,38 +1,48 @@
-import { detectCurrencyFromText } from "./currency.ts";
+import { DEFAULT_CURRENCY, detectCurrenciesFromText, MIXED_CURRENCY_ERROR } from "./currency.ts";
 import type { CurrencyCode, StatementData, Transaction } from "./types.ts";
 
-function parseCsvLine(line: string): string[] {
-  const result: string[] = [];
+function parseCsvRows(text: string): string[][] | null {
+  const rows: string[][] = [];
+  let row: string[] = [];
   let current = "";
   let inQuotes = false;
 
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
     if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
+      if (inQuotes && text[i + 1] === '"') {
         current += '"';
         i += 1;
       } else {
         inQuotes = !inQuotes;
       }
     } else if (ch === "," && !inQuotes) {
-      result.push(current.trim());
+      row.push(current);
+      current = "";
+    } else if (ch === "\n" && !inQuotes) {
+      rows.push([...row, current]);
+      row = [];
       current = "";
     } else {
       current += ch;
     }
   }
-  result.push(current.trim());
-  return result;
+  if (inQuotes) return null;
+  rows.push([...row, current]);
+  return rows;
 }
 
 export function normalizeDate(raw: string): string | null {
   const cleaned = raw.trim();
   if (!cleaned) return null;
 
-  if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
-    return cleaned;
-  }
+  const validIsoDate = (value: string) => {
+    const date = new Date(value + "T00:00:00Z");
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+      ? value
+      : null;
+  };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) return validIsoDate(cleaned);
 
   // Handle Excel serial dates if passed as a 5-digit integer string
   if (/^\d{5}(\.\d+)?$/.test(cleaned)) {
@@ -53,11 +63,10 @@ export function normalizeDate(raw: string): string | null {
     const b = Number(slashMatch[2]);
     let year = Number(slashMatch[3]);
     if (year < 100) year += year >= 70 ? 1900 : 2000;
-    const month = a > 12 ? b : a;
-    const day = a > 12 ? a : b;
-    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    }
+    // Prefer day-first dates for Nigerian statements, allowing unambiguous US dates.
+    const month = b > 12 ? a : b;
+    const day = b > 12 ? b : a;
+    return validIsoDate(`${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
   }
 
   const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2}|\bUTC\b|\bGMT\b)$/i.test(cleaned);
@@ -78,9 +87,17 @@ export function parseAmount(raw: string): number | null {
   const isParenNegative = /^\(.*\)$/.test(trimmed);
   const isTrailingDr = /\bDR\b$/i.test(trimmed);
   const isTrailingCr = /\bCR\b$/i.test(trimmed);
-  const numeric = trimmed.replace(/[^0-9.\-]/g, "");
-  if (!numeric) return null;
-  const value = Number(numeric);
+  const numeric = trimmed
+    .replace(/(?:\b[A-Z]{3}\b|CA\$|A\$|[₦£€¥$]|\b(?:CR|DR)\b|[()\s])/gi, "");
+  let normalized = numeric;
+  if (/^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(numeric) ||
+      /^[+-]?\d+,\d{1,2}$/.test(numeric)) {
+    normalized = numeric.replaceAll(".", "").replace(",", ".");
+  } else if (/^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(numeric)) {
+    normalized = numeric.replaceAll(",", "");
+  }
+  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(normalized)) return null;
+  const value = Number(normalized);
   if (!Number.isFinite(value)) return null;
   if (isParenNegative || isTrailingDr) return -Math.abs(value);
   if (isTrailingCr) return Math.abs(value);
@@ -109,7 +126,6 @@ export type CsvParseResult = StatementParseResult;
 export function parseTabularRows(
   rows: string[][],
   fileName: string,
-  rawTextForCurrency = ""
 ): StatementParseResult {
   const nonEmptyRows = rows
     .map((row) => row.map((cell) => String(cell ?? "").trim()))
@@ -140,7 +156,9 @@ export function parseTabularRows(
       "value date",
       "txn date",
     ]);
-    const aIdx = findColumnIndex(candidate, ["amount", "value"]);
+    const aIdx = candidate.findIndex((header) =>
+      header === "value" || (/\bamount\b/.test(header) && !/\b(?:debit|credit|balance|withdrawal|deposit)\b/.test(header))
+    );
     const dbIdx = findColumnIndex(candidate, [
       "debit",
       "withdrawal",
@@ -187,10 +205,9 @@ export function parseTabularRows(
   const typeIdx = findColumnIndex(headers, ["type", "direction"]);
   const currencyIdx = findColumnIndex(headers, ["currency", "ccy"]);
 
-  const currencySource =
-    rawTextForCurrency || nonEmptyRows.slice(0, 40).map((r) => r.join(" ")).join("\n");
-  let detectedCurrency: CurrencyCode =
-    detectCurrencyFromText(currencySource) ?? "USD";
+  const currencies = new Set<CurrencyCode>(
+    detectCurrenciesFromText(nonEmptyRows.slice(0, headerRowIdx + 1).flat().join(" "))
+  );
 
   const transactions: Transaction[] = [];
   let skippedRows = 0;
@@ -206,16 +223,16 @@ export function parseTabularRows(
     let amount = 0;
     let type: "income" | "expense" = "expense";
 
-    if (amountIdx !== -1) {
+    if (amountIdx !== -1 && debitIdx === -1 && creditIdx === -1) {
       const parsed = parseAmount(cols[amountIdx] ?? "");
       if (parsed === null || parsed === 0) {
         skippedRows += 1;
         continue;
       }
       const rawType = typeIdx !== -1 ? (cols[typeIdx] ?? "").toLowerCase() : "";
-      if (rawType.includes("income") || rawType.includes("credit")) {
+      if (/\b(?:income|credit|cr)\b/.test(rawType)) {
         type = "income";
-      } else if (rawType.includes("expense") || rawType.includes("debit")) {
+      } else if (/\b(?:expense|debit|dr)\b/.test(rawType)) {
         type = "expense";
       } else {
         type = parsed > 0 ? "income" : "expense";
@@ -224,6 +241,10 @@ export function parseTabularRows(
     } else {
       const credit = creditIdx !== -1 ? parseAmount(cols[creditIdx] ?? "") : null;
       const debit = debitIdx !== -1 ? parseAmount(cols[debitIdx] ?? "") : null;
+      if (credit && debit) {
+        skippedRows += 1;
+        continue;
+      }
       if (credit && Math.abs(credit) > 0) {
         type = "income";
         amount = Math.abs(credit);
@@ -236,11 +257,13 @@ export function parseTabularRows(
       }
     }
 
-    if (currencyIdx !== -1 && cols[currencyIdx]) {
-      const code = cols[currencyIdx].trim().toUpperCase();
-      if (/^[A-Z]{3}$/.test(code)) {
-        detectedCurrency = code;
-      }
+    const code = (cols[currencyIdx] ?? "").toUpperCase();
+    const amountText = [amountIdx, debitIdx, creditIdx].map((index) => cols[index] ?? "").join(" ");
+    const rowCurrencies = detectCurrenciesFromText(`${code} ${amountText}`);
+    if (/^[A-Z]{3}$/.test(code)) rowCurrencies.push(code);
+    for (const currency of rowCurrencies) currencies.add(currency);
+    if (currencies.size > 1) {
+      return { data: null, error: MIXED_CURRENCY_ERROR, skippedRows };
     }
 
     const description =
@@ -270,7 +293,8 @@ export function parseTabularRows(
   return {
     data: {
       fileName,
-      detectedCurrency,
+      detectedCurrency: [...currencies][0] ?? DEFAULT_CURRENCY,
+      currencyValidated: true,
       importedAt: new Date().toISOString(),
       transactions,
     },
@@ -283,22 +307,14 @@ export function parseCsvStatement(
   csvText: string,
   fileName: string
 ): CsvParseResult {
-  const lines = csvText
-    .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "\n")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
-
-  if (lines.length < 2) {
+  const rows = parseCsvRows(csvText.replace(/\r\n?/g, "\n"));
+  if (!rows) {
     return {
       data: null,
-      error:
-        "The CSV file must include a header row and at least one transaction.",
+      error: "The CSV contains an unclosed quoted field.",
       skippedRows: 0,
     };
   }
 
-  const rows = lines.map((line) => parseCsvLine(line));
-  return parseTabularRows(rows, fileName, csvText);
+  return parseTabularRows(rows, fileName);
 }

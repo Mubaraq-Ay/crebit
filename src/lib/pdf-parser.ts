@@ -1,4 +1,4 @@
-import { detectCurrencyFromText } from "./currency.ts";
+import { DEFAULT_CURRENCY, detectCurrenciesFromText, MIXED_CURRENCY_ERROR } from "./currency.ts";
 import {
   normalizeDate,
   parseAmount,
@@ -10,7 +10,7 @@ const DATE_PREFIX_RE =
   /^(\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{2,4}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{2,4})\s+(.+)$/;
 
 const AMOUNT_TOKEN_RE =
-  /([+-]?\(?[$€£₦¥]?\s*\d{1,3}(?:,\d{3})*(?:\.\d{2})\)?(?:\s?(?:CR|DR))?|[+-]?[$€£₦¥]?\d+\.\d{2}(?:\s?(?:CR|DR))?)/gi;
+  /(?<![\w.,])[+-]?\(?(?:(?:CAD|AUD|USD|NGN|GBP|EUR|JPY)\s+)?(?:(?:CA\$|A\$|[$\u20AC\u00A3\u20A6\u00A5])\s*)?(?:\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d+\.\d{2}|\d+(?=\s*(?:CR|DR)\b))\)?(?:\s?(?:CR|DR))?(?![\w.,])/gi;
 
 const INCOME_KEYWORDS_RE =
   /\b(salary|payroll|deposit|credit|refund|reimbursement|dividend|interest|transfer\s+in|received|cr)\b/i;
@@ -24,7 +24,11 @@ export function parsePdfTextLines(
   fileName: string
 ): StatementParseResult {
   const joined = lines.join("\n");
-  const detectedCurrency = detectCurrencyFromText(joined) ?? "USD";
+  const currencies = detectCurrenciesFromText(joined);
+  if (currencies.length > 1) {
+    return { data: null, error: MIXED_CURRENCY_ERROR, skippedRows: 0 };
+  }
+  const detectedCurrency = currencies[0] ?? DEFAULT_CURRENCY;
   const transactions: Transaction[] = [];
   let skippedRows = 0;
 
@@ -103,6 +107,7 @@ export function parsePdfTextLines(
     data: {
       fileName,
       detectedCurrency,
+      currencyValidated: true,
       importedAt: new Date().toISOString(),
       transactions,
     },

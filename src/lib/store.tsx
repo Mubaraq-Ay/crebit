@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { CurrencyCode, StatementData, Transaction } from "@/lib/types";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
 
 const STORAGE_KEY = "crebit.statement.v1";
 const CURRENCY_STORAGE_KEY = "crebit.currency.v1";
@@ -180,7 +181,7 @@ export function StatementProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const currency: CurrencyCode =
-    snapshot.manualCurrency ?? snapshot.statement?.detectedCurrency ?? "USD";
+    snapshot.manualCurrency ?? snapshot.statement?.detectedCurrency ?? DEFAULT_CURRENCY;
 
   return (
     <StatementContext.Provider

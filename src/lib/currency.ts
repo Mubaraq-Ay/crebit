@@ -1,5 +1,10 @@
 import type { CurrencyCode } from "./types.ts";
 
+export const DEFAULT_CURRENCY = "NGN";
+export const MIXED_CURRENCY_ERROR =
+  "This statement contains multiple currencies. Import a separate statement for each currency.";
+const ISO_CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
+
 export interface CurrencyOption {
   code: CurrencyCode;
   label: string;
@@ -28,11 +33,11 @@ export interface FormatMoneyOptions {
  */
 export function formatMoney(
   amount: number,
-  currency: CurrencyCode = "USD",
+  currency: CurrencyCode = DEFAULT_CURRENCY,
   options: FormatMoneyOptions = {}
 ): string {
   const safeAmount = Number.isFinite(amount) ? amount : 0;
-  const code = (currency || "USD").toUpperCase();
+  const code = (currency || DEFAULT_CURRENCY).toUpperCase();
   const isZeroDecimal = code === "JPY";
   const maxDigits =
     options.maximumFractionDigits ?? (isZeroDecimal ? 0 : 2);
@@ -66,10 +71,10 @@ export function formatMoney(
 
 export function formatCompactMoney(
   amount: number,
-  currency: CurrencyCode = "USD"
+  currency: CurrencyCode = DEFAULT_CURRENCY
 ): string {
   const safeAmount = Number.isFinite(amount) ? amount : 0;
-  const code = (currency || "USD").toUpperCase();
+  const code = (currency || DEFAULT_CURRENCY).toUpperCase();
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -86,13 +91,25 @@ export function formatCompactMoney(
 }
 
 export function detectCurrencyFromText(text: string): CurrencyCode | null {
-  const sample = text.slice(0, 4000);
-  if (/\bNGN\b|₦/i.test(sample)) return "NGN";
-  if (/\bGBP\b|£/i.test(sample)) return "GBP";
-  if (/\bEUR\b|€/i.test(sample)) return "EUR";
-  if (/\bCAD\b|CA\$/i.test(sample)) return "CAD";
-  if (/\bAUD\b|A\$/i.test(sample)) return "AUD";
-  if (/\bJPY\b|¥/i.test(sample)) return "JPY";
-  if (/\bUSD\b|\$/i.test(sample)) return "USD";
-  return null;
+  const currencies = detectCurrenciesFromText(text);
+  return currencies.length === 1 ? currencies[0] : null;
+}
+
+export function detectCurrenciesFromText(text: string): CurrencyCode[] {
+  const currencies = new Set<CurrencyCode>();
+  const symbols: Record<string, CurrencyCode> = {
+    "₦": "NGN", "£": "GBP", "€": "EUR", "CA$": "CAD",
+    "A$": "AUD", "¥": "JPY", "$": "USD",
+  };
+  const tokens = /\b(?:CAD|AUD|USD)\s*\$|\b(?:NGN|GBP|EUR|CAD|AUD|JPY|USD)\b|CA\$|A\$|[₦£€¥$]/gi;
+  for (const [token] of text.matchAll(tokens)) {
+    const upper = token.toUpperCase();
+    currencies.add(symbols[upper] ?? upper.slice(0, 3));
+  }
+  const labeledAmounts = /\b([A-Z]{3})\s*(?=[+-]?\d)|\d\s*([A-Z]{3})\b|\b(?:account\s+|statement\s+)?currency\s*[:=]\s*([A-Z]{3})\b/gi;
+  for (const [, prefix, suffix, label] of text.matchAll(labeledAmounts)) {
+    const code = (prefix ?? suffix ?? label).toUpperCase();
+    if (ISO_CURRENCIES.has(code)) currencies.add(code);
+  }
+  return [...currencies];
 }

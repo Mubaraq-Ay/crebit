@@ -18,9 +18,10 @@ export async function parseStatementFile(
   }
 
   if (lowerName.endsWith(".xlsx") || lowerName.endsWith(".xls")) {
-    const XLSX = await import("xlsx");
+    const spreadsheetModule = await import("xlsx");
+    const XLSX = spreadsheetModule.default ?? spreadsheetModule;
     const buffer = await file.arrayBuffer();
-    const workbook = XLSX.read(buffer, { type: "array" });
+    const workbook = XLSX.read(buffer, { type: "array", cellNF: true });
     const firstSheetName = workbook.SheetNames[0];
     if (!firstSheetName) {
       return {
@@ -30,13 +31,27 @@ export async function parseStatementFile(
       };
     }
     const sheet = workbook.Sheets[firstSheetName];
+    const origin = XLSX.utils.decode_range(sheet["!ref"] ?? "A1").s;
     const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
       header: 1,
       raw: false,
+      blankrows: true,
       defval: "",
     });
-    const stringRows = rows.map((row) =>
-      Array.isArray(row) ? row.map((cell) => String(cell ?? "")) : []
+    const stringRows = rows.map((row, rowIndex) =>
+      row.map((value, columnIndex) => {
+        const address = XLSX.utils.encode_cell({
+          r: origin.r + rowIndex,
+          c: origin.c + columnIndex,
+        });
+        const cell = sheet[address];
+        if (cell?.t === "n" && cell.z && XLSX.SSF.is_date(cell.z)) {
+          return XLSX.SSF.format("yyyy-mm-dd", cell.v, {
+            date1904: workbook.Workbook?.WBProps?.date1904 ?? false,
+          });
+        }
+        return String(value ?? "");
+      })
     );
     return parseTabularRows(stringRows, file.name);
   }
