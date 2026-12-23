@@ -26,16 +26,16 @@ export function DateRangeFilterControl({
   onChange,
 }: DateRangeFilterProps) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 pr-1 text-[12.5px] font-medium text-ink-muted">
+    <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="hidden shrink-0 items-center gap-1.5 pr-1 text-[12.5px] font-medium text-ink-muted sm:inline-flex">
           <HugeiconsIcon icon={Calendar03Icon} size={14} strokeWidth={1.8} />
           <span>Period</span>
         </span>
         <div
           role="tablist"
           aria-label="Date range filter"
-          className="inline-flex flex-wrap items-center rounded-full border border-border bg-surface p-0.5 shadow-card"
+          className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-border bg-surface p-0.5 shadow-card"
         >
           {PRESETS.map((preset) => {
             const active = value.preset === preset.key;
@@ -58,7 +58,7 @@ export function DateRangeFilterControl({
                         : undefined,
                   })
                 }
-                className={`cursor-pointer rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors ${
+                className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors ${
                   active
                     ? "bg-ink text-canvas"
                     : "text-ink-secondary hover:text-ink"
@@ -72,8 +72,8 @@ export function DateRangeFilterControl({
       </div>
 
       {value.preset === "custom" ? (
-        <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-          <label className="inline-flex items-center gap-1.5 text-ink-muted">
+        <div className="grid grid-cols-2 gap-2 text-[12.5px] sm:flex sm:flex-wrap sm:items-center">
+          <label className="flex min-w-0 flex-col gap-1 text-ink-muted sm:flex-row sm:items-center sm:gap-1.5">
             <span>From</span>
             <input
               type="date"
@@ -83,10 +83,10 @@ export function DateRangeFilterControl({
               onChange={(e) =>
                 onChange({ ...value, startDate: e.target.value || undefined })
               }
-              className="h-8 rounded-lg border border-border bg-surface px-2.5 text-[12.5px] text-ink focus:border-accent focus:outline-none"
+              className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2.5 text-[12.5px] text-ink focus:border-accent focus:outline-none sm:h-8 sm:w-auto"
             />
           </label>
-          <label className="inline-flex items-center gap-1.5 text-ink-muted">
+          <label className="flex min-w-0 flex-col gap-1 text-ink-muted sm:flex-row sm:items-center sm:gap-1.5">
             <span>To</span>
             <input
               type="date"
@@ -96,7 +96,7 @@ export function DateRangeFilterControl({
               onChange={(e) =>
                 onChange({ ...value, endDate: e.target.value || undefined })
               }
-              className="h-8 rounded-lg border border-border bg-surface px-2.5 text-[12.5px] text-ink focus:border-accent focus:outline-none"
+              className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2.5 text-[12.5px] text-ink focus:border-accent focus:outline-none sm:h-8 sm:w-auto"
             />
           </label>
         </div>

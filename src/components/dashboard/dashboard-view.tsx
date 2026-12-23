@@ -141,9 +141,9 @@ export function DashboardView() {
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <header className="sticky top-0 z-30 border-b border-border bg-canvas/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-          <div className="flex items-center gap-6">
-            <Link href="/" aria-label="Crebit home">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:h-16 sm:gap-4 sm:px-8">
+          <div className="flex min-w-0 items-center gap-4 sm:gap-6">
+            <Link href="/" aria-label="Crebit home" className="shrink-0">
               <CrebitLogo />
             </Link>
             <nav
@@ -160,7 +160,7 @@ export function DashboardView() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <label className="sr-only" htmlFor="currency-select">
               Currency
             </label>
@@ -168,11 +168,11 @@ export function DashboardView() {
               id="currency-select"
               value={currency}
               onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              className="h-9 rounded-full border border-border bg-surface px-3 text-[13px] font-medium text-ink shadow-card focus:border-accent focus:outline-none"
+              className="h-8 max-w-[82px] rounded-full border border-border bg-surface px-2.5 text-[12px] font-medium text-ink shadow-card focus:border-accent focus:outline-none sm:h-9 sm:max-w-none sm:px-3 sm:text-[13px]"
             >
               {SUPPORTED_CURRENCIES.map((opt) => (
                 <option key={opt.code} value={opt.code}>
-                  {opt.code} ({opt.symbol})
+                  {opt.code}
                 </option>
               ))}
               {!SUPPORTED_CURRENCIES.some((opt) => opt.code === currency) && (
@@ -195,7 +195,8 @@ export function DashboardView() {
               type="button"
               disabled={isImporting}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-canvas transition-colors hover:bg-accent disabled:cursor-wait disabled:opacity-75"
+              aria-label={statement ? "Replace statement file" : "Import statement file"}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-2.5 text-[12.5px] font-medium text-canvas transition-colors hover:bg-accent disabled:cursor-wait disabled:opacity-75 sm:h-9 sm:px-3.5 sm:text-[13px]"
             >
               <HugeiconsIcon icon={Upload04Icon} size={15} strokeWidth={1.9} />
               <span className="hidden sm:inline">
@@ -219,16 +220,30 @@ export function DashboardView() {
                 }}
                 aria-label="Clear imported statement"
                 title="Clear imported statement"
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-ink-muted transition-colors hover:border-border-strong hover:text-ink"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-ink-muted transition-colors hover:border-border-strong hover:text-ink sm:h-9 sm:w-9"
               >
-                <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.75} />
+                <HugeiconsIcon icon={Delete02Icon} size={15} strokeWidth={1.75} />
               </button>
             )}
           </div>
         </div>
+
+        {/* Compact mobile sub-nav */}
+        <nav
+          aria-label="Mobile dashboard navigation"
+          className="flex items-center gap-5 border-t border-border/80 px-4 py-2 text-[13px] sm:hidden"
+        >
+          <span className="font-semibold text-ink">Dashboard</span>
+          <Link
+            href="/transactions"
+            className="font-medium text-ink-secondary transition-colors hover:text-ink"
+          >
+            Transactions
+          </Link>
+        </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-10">
+      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-10">
         {!hydrated ? (
           <div className="space-y-4">
             <div className="h-8 w-52 rounded-lg bg-surface-muted" />
@@ -300,8 +315,8 @@ export function DashboardView() {
             <FinancialOverviewSection overview={overview} currency={currency} />
 
             {/* 2 & 3. Income vs expenditure + Spending breakdown */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              <div className="lg:col-span-7">
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-7">
                 <IncomeVsExpenditureChart
                   buckets={buckets}
                   currency={currency}
@@ -310,7 +325,7 @@ export function DashboardView() {
                   onGroupingChange={setGroupingOverride}
                 />
               </div>
-              <div className="lg:col-span-5">
+              <div className="min-w-0 lg:col-span-5">
                 <SpendingBreakdown
                   items={categoryBreakdown}
                   currency={currency}

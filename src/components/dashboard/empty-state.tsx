@@ -39,7 +39,7 @@ export function DashboardEmptyState({
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
-      className={`mx-auto max-w-2xl rounded-2xl border border-dashed p-10 text-center transition-colors sm:p-14 ${
+      className={`mx-auto max-w-2xl rounded-2xl border border-dashed p-6 text-center transition-colors sm:p-14 ${
         dragging
           ? "border-accent bg-accent-soft/50"
           : "border-border-strong bg-surface shadow-card"

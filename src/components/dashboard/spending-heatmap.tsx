@@ -92,7 +92,7 @@ export function SpendingHeatmap({
     activeWindowIndex >= 0 && activeWindowIndex < windows.length - 1;
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-5 shadow-card">
+    <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface p-4 shadow-card sm:p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[15.5px] font-semibold tracking-[-0.015em] text-ink">
@@ -167,7 +167,7 @@ export function SpendingHeatmap({
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto pb-2">
+          <div className="max-w-full overflow-x-auto pb-2 [-webkit-overflow-scrolling:touch]">
             <div className="inline-flex flex-col gap-1.5 min-w-max">
               {/* Month labels */}
               <div className="flex items-end gap-[3px] pl-9">

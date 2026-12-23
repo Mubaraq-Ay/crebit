@@ -48,7 +48,7 @@ export function SpendingBreakdown({
     : null;
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-5 shadow-card">
+    <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface p-4 shadow-card sm:p-5">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-[15.5px] font-semibold tracking-[-0.015em] text-ink">
@@ -81,7 +81,7 @@ export function SpendingBreakdown({
       ) : (
         <>
           <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <div className="relative mx-auto h-[200px] w-[200px]">
+            <div className="relative mx-auto h-[180px] w-[180px] max-w-full sm:h-[200px] sm:w-[200px]">
               {isClient ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>

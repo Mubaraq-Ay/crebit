@@ -88,8 +88,8 @@ export function IncomeVsExpenditureChart({
   const isClient = useIsClient();
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-5 shadow-card">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface p-4 shadow-card sm:p-5">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div>
           <h2 className="text-[15.5px] font-semibold tracking-[-0.015em] text-ink">
             Income vs expenditure
@@ -172,9 +172,10 @@ export function IncomeVsExpenditureChart({
                   dy={8}
                 />
                 <YAxis
+                  width={52}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#7a736a", fontSize: 12 }}
+                  tick={{ fill: "#7a736a", fontSize: 11.5 }}
                   tickFormatter={(v: number) => formatCompactMoney(v, currency)}
                 />
                 <Tooltip
