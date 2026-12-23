@@ -5,6 +5,8 @@
 3. Choose the period to report. The 7-, 30-, and 90-day presets count back from the latest transaction date. Custom dates include both endpoints.
 4. Select **Download CSV** or **Download PDF**. Both downloads use the current date filter, currency selection, and transaction edits. The controls are available when the period contains transactions.
 
+Use **Transactions** to search descriptions and categories, filter by type, category, and date, or edit a row. Edits appear on the dashboard and in subsequent downloads. The explorer and dashboard each have their own filters, and downloads use the dashboard's date filter.
+
 ## CSV
 
 The CSV contains every normalized transaction in the selected period, including rows beyond the dashboard's recent-transactions list. Its columns are date, description, category, type, amount, and currency. Amounts are non-negative, with direction in the type column. Dates use YYYY-MM-DD. The file uses UTF-8 and quotes text fields. Text that could be interpreted as a spreadsheet formula is prefixed with an apostrophe.

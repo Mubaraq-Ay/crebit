@@ -2,7 +2,7 @@
 
 **Your money, made clear.**
 
-Crebit analyzes bank statements in your browser. Import a PDF, Excel workbook, or CSV to review income, expenditure, net cash flow, spending categories, and recent transactions. Filter the dashboard by date and download the matching transactions as CSV or a financial summary as PDF.
+Crebit analyzes bank statements in your browser. Import a PDF, Excel workbook, or CSV to review income, expenditure, net cash flow, and spending categories. Use the transaction explorer to search, filter, and edit imported rows. Filter the dashboard by date and download the matching transactions as CSV or a financial summary as PDF.
 
 ## Run locally
 

@@ -46,7 +46,19 @@ export function RecentTransactions({
           No transactions match the active date range.
         </div>
       ) : (
-        <>
+        <TransactionRows transactions={transactions} currency={currency} onEdit={onEdit} />
+      )}
+    </section>
+  );
+}
+
+export function TransactionRows({
+  transactions,
+  currency,
+  onEdit,
+}: Omit<RecentTransactionsProps, "totalCount">) {
+  return (
+    <>
           {/* Mobile stacked list */}
           <ul className="divide-y divide-border sm:hidden">
             {transactions.map((tx) => {
@@ -178,8 +190,6 @@ export function RecentTransactions({
             </tbody>
             </table>
           </div>
-        </>
-      )}
-    </section>
+    </>
   );
 }
