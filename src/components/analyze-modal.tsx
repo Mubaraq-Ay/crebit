@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Cancel01Icon,
   File02Icon,
-  ArrowDown01Icon,
+  ArrowRight01Icon,
 } from "@hugeicons/core-free-icons";
 
 interface AnalyzeModalProps {
@@ -55,30 +56,30 @@ export function AnalyzeModal({ open, onClose }: AnalyzeModalProps) {
           id="analyze-modal-title"
           className="mt-4 text-[19px] font-semibold tracking-[-0.02em] text-ink"
         >
-          Statement upload is coming soon
+          Open the Crebit dashboard
         </h3>
         <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-secondary">
-          This preview includes only Crebit&apos;s landing page and interactive
-          sample dashboard. PDF and Excel statement parsing isn&apos;t connected
-          yet.
+          Import a CSV bank statement in your browser to view your financial
+          overview, cash flow charts, spending breakdown, and recent
+          transactions.
         </p>
 
         <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-          <a
-            href="#preview"
+          <Link
+            href="/dashboard"
             onClick={onClose}
             className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-medium text-white transition-colors hover:bg-accent-hover"
           >
-            <span>Explore sample dashboard</span>
-            <HugeiconsIcon icon={ArrowDown01Icon} size={15} strokeWidth={2} />
-          </a>
-          <button
-            type="button"
+            <span>Go to dashboard</span>
+            <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={2} />
+          </Link>
+          <a
+            href="#preview"
             onClick={onClose}
             className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full border border-border bg-surface px-4 text-[14px] font-medium text-ink transition-colors hover:bg-surface-subtle"
           >
-            Close
-          </button>
+            Sample preview
+          </a>
         </div>
       </div>
     </div>

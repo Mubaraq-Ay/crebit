@@ -1,0 +1,226 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { formatMoney, detectCurrencyFromText } from "../currency.ts";
+import { parseCsvStatement } from "../csv-parser.ts";
+import {
+  calculateCategoryBreakdown,
+  calculateOverview,
+  filterTransactionsByDateRange,
+  getAvailableDateBounds,
+  getAvailableGroupings,
+  getRecentTransactions,
+  groupCashFlow,
+} from "../transactions.ts";
+import type { Transaction } from "../types.ts";
+
+const SAMPLE_TXS: Transaction[] = [
+  {
+    id: "1",
+    date: "2026-01-05",
+    description: "Salary",
+    category: "Income",
+    amount: 4000,
+    type: "income",
+  },
+  {
+    id: "2",
+    date: "2026-01-08",
+    description: "Apartment Rent",
+    category: "Housing",
+    amount: 1500,
+    type: "expense",
+  },
+  {
+    id: "3",
+    date: "2026-01-20",
+    description: "Supermarket",
+    category: "Groceries",
+    amount: 250.5,
+    type: "expense",
+  },
+  {
+    id: "4",
+    date: "2026-02-05",
+    description: "Salary",
+    category: "Income",
+    amount: 4200,
+    type: "income",
+  },
+  {
+    id: "5",
+    date: "2026-02-12",
+    description: "Corner Market",
+    category: "Groceries",
+    amount: 149.5,
+    type: "expense",
+  },
+  {
+    id: "6",
+    date: "2026-02-18",
+    description: "Metro Pass",
+    category: "Transport",
+    amount: 100,
+    type: "expense",
+  },
+];
+
+describe("formatMoney", () => {
+  it("formats standard, signed, negative, and zero-decimal currencies", () => {
+    assert.equal(formatMoney(1234.5, "USD"), "$1,234.50");
+    assert.equal(formatMoney(250, "EUR", { signed: true }), "+€250.00");
+    assert.equal(formatMoney(-95.25, "GBP"), "-£95.25");
+    assert.equal(formatMoney(5000, "NGN"), "₦5,000.00");
+    assert.equal(formatMoney(4500, "JPY"), "¥4,500");
+  });
+
+  it("detects currency symbols and codes", () => {
+    assert.equal(detectCurrencyFromText("Amount (₦)\n5000"), "NGN");
+    assert.equal(detectCurrencyFromText("Total EUR 120.00"), "EUR");
+    assert.equal(detectCurrencyFromText("No currency here"), null);
+  });
+});
+
+describe("financial overview & category breakdown", () => {
+  it("calculates totals and net cash flow accurately", () => {
+    const overview = calculateOverview(SAMPLE_TXS);
+    assert.deepEqual(overview, {
+      totalIncome: 8200,
+      totalExpenditure: 2000,
+      netCashFlow: 6200,
+      transactionCount: 6,
+    });
+  });
+
+  it("returns empty overview for empty transaction list", () => {
+    assert.deepEqual(calculateOverview([]), {
+      totalIncome: 0,
+      totalExpenditure: 0,
+      netCashFlow: 0,
+      transactionCount: 0,
+    });
+  });
+
+  it("breaks down expenses by category with amounts, percentages, and transactions", () => {
+    const breakdown = calculateCategoryBreakdown(SAMPLE_TXS);
+    assert.equal(breakdown.length, 3);
+    assert.equal(breakdown[0].category, "Housing");
+    assert.equal(breakdown[0].amount, 1500);
+    assert.equal(Math.round(breakdown[0].percentage), 75);
+    assert.equal(breakdown[0].count, 1);
+
+    assert.equal(breakdown[1].category, "Groceries");
+    assert.equal(breakdown[1].amount, 400);
+    assert.equal(Math.round(breakdown[1].percentage), 20);
+    assert.equal(breakdown[1].transactions.length, 2);
+
+    assert.equal(breakdown[2].category, "Transport");
+    assert.equal(breakdown[2].amount, 100);
+    assert.equal(Math.round(breakdown[2].percentage), 5);
+  });
+});
+
+describe("date range filtering and grouping", () => {
+  it("computes min/max date bounds", () => {
+    assert.deepEqual(getAvailableDateBounds(SAMPLE_TXS), {
+      minDate: "2026-01-05",
+      maxDate: "2026-02-18",
+    });
+    assert.deepEqual(getAvailableDateBounds([]), {
+      minDate: null,
+      maxDate: null,
+    });
+  });
+
+  it("filters presets relative to the latest transaction date", () => {
+    const last7 = filterTransactionsByDateRange(SAMPLE_TXS, { preset: "7d" });
+    assert.deepEqual(
+      last7.map((tx) => tx.id),
+      ["5", "6"]
+    );
+
+    const last30 = filterTransactionsByDateRange(SAMPLE_TXS, { preset: "30d" });
+    assert.deepEqual(
+      last30.map((tx) => tx.id),
+      ["3", "4", "5", "6"]
+    );
+
+    const custom = filterTransactionsByDateRange(SAMPLE_TXS, {
+      preset: "custom",
+      startDate: "2026-01-08",
+      endDate: "2026-02-05",
+    });
+    assert.deepEqual(
+      custom.map((tx) => tx.id),
+      ["2", "3", "4"]
+    );
+  });
+
+  it("determines available groupings from date span", () => {
+    assert.deepEqual(getAvailableGroupings(SAMPLE_TXS), [
+      "daily",
+      "weekly",
+      "monthly",
+    ]);
+    assert.deepEqual(getAvailableGroupings([SAMPLE_TXS[0]]), ["daily"]);
+  });
+
+  it("groups cash flow monthly and daily in chronological order", () => {
+    const monthly = groupCashFlow(SAMPLE_TXS, "monthly");
+    assert.equal(monthly.length, 2);
+    assert.equal(monthly[0].key, "2026-01");
+    assert.equal(monthly[0].income, 4000);
+    assert.equal(monthly[0].expenditure, 1750.5);
+    assert.equal(monthly[0].net, 2249.5);
+    assert.equal(monthly[1].key, "2026-02");
+    assert.equal(monthly[1].income, 4200);
+    assert.equal(monthly[1].expenditure, 249.5);
+    assert.equal(monthly[1].net, 3950.5);
+
+    const daily = groupCashFlow(SAMPLE_TXS.slice(0, 2), "daily");
+    assert.equal(daily.length, 2);
+    assert.equal(daily[0].key, "2026-01-05");
+  });
+
+  it("returns recent transactions sorted newest first", () => {
+    const recent = getRecentTransactions(SAMPLE_TXS, 3);
+    assert.deepEqual(
+      recent.map((tx) => tx.id),
+      ["6", "5", "4"]
+    );
+  });
+});
+
+describe("parseCsvStatement", () => {
+  it("parses signed amount CSV statements and detects currency", () => {
+    const csv = [
+      "Date,Description,Category,Amount",
+      '2026-03-01,"Employer Payroll",Salary,€3500.00',
+      '2026-03-03,"City Market, Central",Groceries,-€84.50',
+    ].join("\n");
+
+    const result = parseCsvStatement(csv, "march.csv");
+    assert.equal(result.error, null);
+    assert.equal(result.skippedRows, 0);
+    assert.equal(result.data?.detectedCurrency, "EUR");
+    assert.equal(result.data?.transactions.length, 2);
+    assert.equal(result.data?.transactions[0].type, "income");
+    assert.equal(result.data?.transactions[1].description, "City Market, Central");
+    assert.equal(result.data?.transactions[1].amount, 84.5);
+    assert.equal(result.data?.transactions[1].type, "expense");
+  });
+
+  it("parses separate debit/credit columns", () => {
+    const csv = [
+      "Date,Narration,Debit,Credit,Currency",
+      "2026-04-01,Freelance Payment,,1200,GBP",
+      "2026-04-02,Electric Bill,95.40,,GBP",
+    ].join("\n");
+
+    const result = parseCsvStatement(csv, "april.csv");
+    assert.equal(result.error, null);
+    assert.equal(result.data?.detectedCurrency, "GBP");
+    assert.equal(result.data?.transactions[0].type, "income");
+    assert.equal(result.data?.transactions[1].type, "expense");
+    assert.equal(result.data?.transactions[1].amount, 95.4);
+  });
+});

@@ -164,18 +164,15 @@ export const SAMPLE_TIMEFRAMES: Record<TimeframeKey, TimeframeDataset> = {
   },
 };
 
+import { formatCompactMoney, formatMoney } from "./currency.ts";
+
 export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
+  return formatMoney(value, "USD", {
+    minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(value);
+  });
 }
 
 export function formatCompactCurrency(value: number): string {
-  if (Math.abs(value) >= 1000) {
-    const k = value / 1000;
-    return `$${Number.isInteger(k) ? k : k.toFixed(1)}k`;
-  }
-  return `$${value}`;
+  return formatCompactMoney(value, "USD");
 }
