@@ -59,7 +59,7 @@ export function Navbar({ onAnalyzeClick }: NavbarProps) {
             Privacy
           </a>
           <a
-            href="https://github.com"
+            href="https://github.com/mubaraq-ay/crebit"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 transition-colors hover:text-ink"
@@ -110,7 +110,7 @@ export function Navbar({ onAnalyzeClick }: NavbarProps) {
               Privacy
             </a>
             <a
-              href="https://github.com"
+              href="https://github.com/mubaraq-ay/crebit"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setMobileOpen(false)}
