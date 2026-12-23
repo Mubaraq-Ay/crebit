@@ -8,13 +8,17 @@ import {
   File02Icon,
 } from "@hugeicons/core-free-icons";
 
+import { ACCEPTED_STATEMENT_EXTENSIONS } from "@/lib/statement-parser";
+
 interface DashboardEmptyStateProps {
   onFileSelected: (file: File) => void;
+  isImporting: boolean;
   error: string | null;
 }
 
 export function DashboardEmptyState({
   onFileSelected,
+  isImporting,
   error,
 }: DashboardEmptyStateProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,15 +53,15 @@ export function DashboardEmptyState({
         No statement imported yet
       </h1>
       <p className="mx-auto mt-2 max-w-md text-[15px] leading-[1.6] text-ink-secondary">
-        Import a CSV bank statement to populate your financial overview,
-        cash flow charts, spending breakdown, and recent transactions. Your data
-        stays in this browser.
+        Import a CSV, PDF, or Excel bank statement to populate your financial
+        overview, cash flow charts, spending breakdown, and recent transactions.
+        Your data stays in this browser.
       </p>
 
       <input
         ref={inputRef}
         type="file"
-        accept=".csv,text/csv"
+        accept={ACCEPTED_STATEMENT_EXTENSIONS}
         onChange={(e) => {
           const file = e.target.files?.[0];
           if (file) onFileSelected(file);
@@ -69,17 +73,19 @@ export function DashboardEmptyState({
       <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <button
           type="button"
+          disabled={isImporting}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-6 text-[14.5px] font-medium text-white transition-colors hover:bg-accent-hover"
+          className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-6 text-[14.5px] font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-wait disabled:opacity-75"
         >
           <HugeiconsIcon icon={File02Icon} size={17} strokeWidth={1.9} />
-          <span>Import CSV statement</span>
+          <span>
+            {isImporting ? "Parsing statement…" : "Import statement"}
+          </span>
         </button>
       </div>
 
       <p className="mt-4 font-mono text-[11.5px] text-ink-muted">
-        Expected columns: Date, Description, Amount (or Debit / Credit), optional
-        Category &amp; Currency
+        Supported: CSV, PDF (text-based), XLSX, XLS
       </p>
 
       {error && (

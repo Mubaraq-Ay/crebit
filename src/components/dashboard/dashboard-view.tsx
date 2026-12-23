@@ -10,7 +10,10 @@ import {
 } from "@hugeicons/core-free-icons";
 import { CrebitLogo } from "@/components/crebit-logo";
 import { SUPPORTED_CURRENCIES } from "@/lib/currency";
-import { parseCsvStatement } from "@/lib/csv-parser";
+import {
+  ACCEPTED_STATEMENT_EXTENSIONS,
+  parseStatementFile,
+} from "@/lib/statement-parser";
 import { useStatementStore } from "@/lib/store";
 import {
   calculateCategoryBreakdown,
@@ -51,6 +54,7 @@ export function DashboardView() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
   const [dateRange, setDateRange] = useState<DateRangeFilter>({ preset: "all" });
   const [groupingOverride, setGroupingOverride] = useState<TimeGrouping | null>(
     null
@@ -105,9 +109,9 @@ export function DashboardView() {
   const handleFile = async (file: File) => {
     setImportError(null);
     setImportNotice(null);
+    setIsImporting(true);
     try {
-      const text = await file.text();
-      const result = parseCsvStatement(text, file.name);
+      const result = await parseStatementFile(file);
       if (result.error || !result.data) {
         setImportError(result.error ?? "Could not import statement.");
         return;
@@ -125,7 +129,11 @@ export function DashboardView() {
         );
       }
     } catch {
-      setImportError("Failed to read the selected file.");
+      setImportError(
+        "Failed to read the selected file. Please try another CSV, PDF, or Excel statement."
+      );
+    } finally {
+      setIsImporting(false);
     }
   };
 
@@ -174,7 +182,7 @@ export function DashboardView() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".csv,text/csv"
+              accept={ACCEPTED_STATEMENT_EXTENSIONS}
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) void handleFile(file);
@@ -184,12 +192,17 @@ export function DashboardView() {
             />
             <button
               type="button"
+              disabled={isImporting}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-canvas transition-colors hover:bg-accent"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-canvas transition-colors hover:bg-accent disabled:cursor-wait disabled:opacity-75"
             >
               <HugeiconsIcon icon={Upload04Icon} size={15} strokeWidth={1.9} />
               <span className="hidden sm:inline">
-                {statement ? "Replace CSV" : "Import CSV"}
+                {isImporting
+                  ? "Parsing…"
+                  : statement
+                    ? "Replace file"
+                    : "Import file"}
               </span>
             </button>
 
@@ -231,6 +244,7 @@ export function DashboardView() {
           <div className="py-10">
             <DashboardEmptyState
               onFileSelected={(file) => void handleFile(file)}
+              isImporting={isImporting}
               error={importError}
             />
           </div>

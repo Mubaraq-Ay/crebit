@@ -59,9 +59,9 @@ export function AnalyzeModal({ open, onClose }: AnalyzeModalProps) {
           Open the Crebit dashboard
         </h3>
         <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-secondary">
-          Import a CSV bank statement in your browser to view your financial
-          overview, cash flow charts, spending breakdown, and recent
-          transactions.
+          Import a CSV, PDF, or Excel bank statement in your browser to view
+          your financial overview, cash flow charts, spending breakdown, and
+          recent transactions.
         </p>
 
         <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { formatMoney, detectCurrencyFromText } from "../currency.ts";
-import { parseCsvStatement } from "../csv-parser.ts";
+import { parseCsvStatement, parseTabularRows } from "../csv-parser.ts";
+import { parsePdfTextLines } from "../pdf-parser.ts";
 import {
   calculateCategoryBreakdown,
   calculateOverview,
@@ -222,5 +223,54 @@ describe("parseCsvStatement", () => {
     assert.equal(result.data?.transactions[0].type, "income");
     assert.equal(result.data?.transactions[1].type, "expense");
     assert.equal(result.data?.transactions[1].amount, 95.4);
+  });
+
+  it("parses Excel-style rows with a metadata preamble above the header", () => {
+    const rows = [
+      ["Account Statement"],
+      ["Account Currency:", "EUR"],
+      [""],
+      ["Txn Date", "Particulars", "Money Out", "Money In"],
+      ["2026-05-01", "Monthly Salary", "", "3800.00"],
+      ["2026-05-04", "Apartment Rent", "1250.00", ""],
+    ];
+
+    const result = parseTabularRows(rows, "statement.xlsx");
+    assert.equal(result.error, null);
+    assert.equal(result.data?.detectedCurrency, "EUR");
+    assert.equal(result.data?.transactions.length, 2);
+    assert.equal(result.data?.transactions[0].type, "income");
+    assert.equal(result.data?.transactions[0].amount, 3800);
+    assert.equal(result.data?.transactions[1].type, "expense");
+    assert.equal(result.data?.transactions[1].amount, 1250);
+  });
+});
+
+describe("parsePdfTextLines", () => {
+  it("extracts transactions with written dates, running balances, and CR/DR markers", () => {
+    const lines = [
+      "Statement Currency: GBP",
+      "01 Jun 2026 Employer Payroll £3,200.00 CR £5,400.00",
+      "03 Jun 2026 Corner Supermarket £62.45 DR £5,337.55",
+      "05 Jun 2026 Coffee Shop -£4.80 £5,332.75",
+    ];
+
+    const result = parsePdfTextLines(lines, "june.pdf");
+    assert.equal(result.error, null);
+    assert.equal(result.data?.detectedCurrency, "GBP");
+    assert.equal(result.data?.transactions.length, 3);
+    assert.equal(result.data?.transactions[0].date, "2026-06-01");
+    assert.equal(result.data?.transactions[0].type, "income");
+    assert.equal(result.data?.transactions[0].amount, 3200);
+    assert.equal(result.data?.transactions[1].type, "expense");
+    assert.equal(result.data?.transactions[1].amount, 62.45);
+    assert.equal(result.data?.transactions[2].type, "expense");
+    assert.equal(result.data?.transactions[2].amount, 4.8);
+  });
+
+  it("returns an error when no transactions are found", () => {
+    const result = parsePdfTextLines(["Scanned page"], "scan.pdf");
+    assert.equal(result.data, null);
+    assert.ok(result.error);
   });
 });
