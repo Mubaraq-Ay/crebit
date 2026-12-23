@@ -1,5 +1,6 @@
 import type { CurrencyCode, Transaction } from "./types.ts";
 import { DEFAULT_CURRENCY } from "./currency.ts";
+import { isInternalTransfer } from "./transactions.ts";
 
 export type HeatmapIntensityLevel = 0 | 1 | 2 | 3 | 4;
 export type HeatmapDayState = "empty" | "no-spend" | "spend";
@@ -39,10 +40,6 @@ export interface HeatmapGridData {
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-const TRANSFER_CATEGORY_RE = /^(internal\s+)?transfers?$/i;
-const TRANSFER_DESC_RE =
-  /\b(internal\s+transfer|transfer\s+between|own\s+account|self\s+transfer)\b/i;
-
 function roundCurrency(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
@@ -69,13 +66,6 @@ function toIsoUtc(date: Date): string {
   const m = String(date.getUTCMonth() + 1).padStart(2, "0");
   const d = String(date.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
-}
-
-export function isInternalTransfer(tx: Transaction): boolean {
-  const category = tx.category.trim();
-  if (TRANSFER_CATEGORY_RE.test(category)) return true;
-  if (TRANSFER_DESC_RE.test(tx.description)) return true;
-  return false;
 }
 
 export function getIntensityLevel(

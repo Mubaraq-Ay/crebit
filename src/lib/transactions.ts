@@ -20,6 +20,11 @@ export const CATEGORY_COLORS = [
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+export function isInternalTransfer(transaction: Transaction): boolean {
+  return /^internal\s+transfers?$/i.test(transaction.category.trim()) ||
+    /\b(internal\s+transfer|transfer\s+between|own\s+account|self\s+transfer)\b/i.test(transaction.description);
+}
+
 function parseIsoDateUtc(isoDate: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
   if (!match) return null;
@@ -98,6 +103,7 @@ export function calculateOverview(
   let totalExpenditure = 0;
 
   for (const tx of transactions) {
+    if (isInternalTransfer(tx)) continue;
     const amount = Number.isFinite(tx.amount) ? Math.abs(tx.amount) : 0;
     if (tx.type === "income") {
       totalIncome += amount;
@@ -175,6 +181,28 @@ function formatMonthLabel(yearMonth: string): string {
   }).format(date);
 }
 
+function createCashFlowBucket(key: string, grouping: TimeGrouping): CashFlowBucket {
+  return {
+    key,
+    label: grouping === "monthly" ? formatMonthLabel(key) : formatShortDateLabel(key),
+    income: 0,
+    expenditure: 0,
+    net: 0,
+    transactionCount: 0,
+  };
+}
+
+function getNextCashFlowKey(key: string, grouping: TimeGrouping): string | null {
+  const date = parseIsoDateUtc(grouping === "monthly" ? key + "-01" : key);
+  if (!date) return null;
+  if (grouping === "monthly") {
+    date.setUTCMonth(date.getUTCMonth() + 1);
+    return toIsoDateUtc(date).slice(0, 7);
+  }
+  date.setUTCDate(date.getUTCDate() + (grouping === "weekly" ? 7 : 1));
+  return toIsoDateUtc(date);
+}
+
 export function groupCashFlow(
   transactions: Transaction[],
   grouping: TimeGrouping
@@ -191,30 +219,21 @@ export function groupCashFlow(
 
     let bucket = buckets.get(key);
     if (!bucket) {
-      bucket = {
-        key,
-        label:
-          grouping === "monthly"
-            ? formatMonthLabel(key)
-            : formatShortDateLabel(key),
-        income: 0,
-        expenditure: 0,
-        net: 0,
-        transactionCount: 0,
-      };
+      bucket = createCashFlowBucket(key, grouping);
       buckets.set(key, bucket);
     }
 
+    bucket.transactionCount += 1;
+    if (isInternalTransfer(tx)) continue;
     const amount = Number.isFinite(tx.amount) ? Math.abs(tx.amount) : 0;
     if (tx.type === "income") {
       bucket.income += amount;
     } else {
       bucket.expenditure += amount;
     }
-    bucket.transactionCount += 1;
   }
 
-  return Array.from(buckets.values())
+  const observed = Array.from(buckets.values())
     .sort((a, b) => a.key.localeCompare(b.key))
     .map((bucket) => ({
       ...bucket,
@@ -222,12 +241,27 @@ export function groupCashFlow(
       expenditure: roundCurrency(bucket.expenditure),
       net: roundCurrency(bucket.income - bucket.expenditure),
     }));
+  const timeline: CashFlowBucket[] = [];
+  for (const bucket of observed) {
+    const previous = timeline.at(-1);
+    if (previous) {
+      for (
+        let key = getNextCashFlowKey(previous.key, grouping);
+        key && key < bucket.key;
+        key = getNextCashFlowKey(key, grouping)
+      ) {
+        timeline.push(createCashFlowBucket(key, grouping));
+      }
+    }
+    timeline.push(bucket);
+  }
+  return timeline;
 }
 
 export function calculateCategoryBreakdown(
   transactions: Transaction[]
 ): CategoryBreakdownItem[] {
-  const expenses = transactions.filter((tx) => tx.type === "expense");
+  const expenses = transactions.filter((tx) => tx.type === "expense" && !isInternalTransfer(tx));
   if (expenses.length === 0) return [];
 
   const grouped = new Map<string, Transaction[]>();

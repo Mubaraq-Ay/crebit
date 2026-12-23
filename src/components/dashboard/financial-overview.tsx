@@ -37,7 +37,7 @@ export function FinancialOverviewSection({
             {formatMoney(overview.totalIncome, currency)}
           </p>
           <p className="mt-1 text-[12px] text-ink-muted">
-            Inflows in selected period
+            Inflows excluding internal transfers
           </p>
         </article>
 
@@ -54,7 +54,7 @@ export function FinancialOverviewSection({
             {formatMoney(overview.totalExpenditure, currency)}
           </p>
           <p className="mt-1 text-[12px] text-ink-muted">
-            Outflows in selected period
+            Outflows excluding internal transfers
           </p>
         </article>
 

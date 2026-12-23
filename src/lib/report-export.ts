@@ -46,6 +46,7 @@ export function createFinancialReportPdf(report: FinancialReport): string {
     "Currency: " + currency,
     "",
     "Financial overview",
+    "Income and expenditure exclude internal transfers.",
     "Income: " + money(overview.totalIncome),
     "Expenditure: " + money(overview.totalExpenditure),
     "Net cash flow: " + money(overview.netCashFlow),

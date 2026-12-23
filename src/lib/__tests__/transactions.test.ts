@@ -180,8 +180,49 @@ describe("date range filtering and grouping", () => {
     assert.equal(monthly[1].net, 3950.5);
 
     const daily = groupCashFlow(SAMPLE_TXS.slice(0, 2), "daily");
-    assert.equal(daily.length, 2);
+    assert.equal(daily.length, 4);
     assert.equal(daily[0].key, "2026-01-05");
+    assert.equal(daily[1].key, "2026-01-06");
+    assert.equal(daily[1].net, 0);
+    assert.equal(daily[1].transactionCount, 0);
+  });
+
+  it("excludes internal transfers from monetary totals but counts their rows", () => {
+    const expense: Transaction = {
+      id: "external",
+      date: "2026-01-05",
+      description: "Payment to vendor",
+      category: "Transfer",
+      amount: 50,
+      type: "expense",
+    };
+    const transactions: Transaction[] = [
+      expense,
+      { ...expense, id: "out", description: "Internal transfer to savings", amount: 100 },
+      { ...expense, id: "in", category: "Internal Transfer", amount: 100, type: "income" },
+    ];
+    const overview = calculateOverview(transactions);
+    const [bucket] = groupCashFlow(transactions, "daily");
+    assert.equal(overview.totalIncome, 0);
+    assert.equal(overview.totalExpenditure, 50);
+    assert.equal(overview.transactionCount, 3);
+    assert.equal(bucket.net, -50);
+    assert.equal(bucket.transactionCount, 3);
+    assert.equal(calculateCategoryBreakdown(transactions)[0].amount, 50);
+  });
+
+  it("fills empty weeks and months across a year boundary", () => {
+    const transactions = [
+      { ...SAMPLE_TXS[0], date: "2025-12-29" },
+      { ...SAMPLE_TXS[1], date: "2026-02-02" },
+    ];
+    const weekly = groupCashFlow(transactions, "weekly");
+    const monthly = groupCashFlow(transactions, "monthly");
+    assert.equal(weekly.length, 6);
+    assert.equal(weekly[1].key, "2026-01-05");
+    assert.equal(weekly[1].transactionCount, 0);
+    assert.deepEqual(monthly.map(({ key }) => key), ["2025-12", "2026-01", "2026-02"]);
+    assert.equal(monthly[1].net, 0);
   });
 
   it("returns recent transactions sorted newest first", () => {

@@ -13,6 +13,8 @@ The CSV contains every normalized transaction in the selected period, including 
 
 The PDF contains the transaction date span, currency, financial overview, spending by category, and period-by-period cash-flow totals. It uses the dashboard's active daily, weekly, or monthly grouping and adds pages when needed. Monetary values use currency codes. The built-in PDF font supports Western European text, and unsupported characters in category names appear as question marks. Use the CSV for full Unicode transaction text.
 
+Dashboard and PDF monetary totals exclude transactions identified as internal transfers by their category or description. Transaction counts and CSV downloads still include those rows. Cash-flow charts and the PDF show zero values for inactive periods between the first and last transaction in the selected range.
+
 ## Data retention
 
 Import processing and export generation run in the browser. Crebit attempts to save normalized transactions, the statement filename, and your currency preference to this browser's local storage. Use the dashboard's clear control to remove that saved data. Downloaded reports are separate files in your browser's download location. Delete them there when you no longer need them.

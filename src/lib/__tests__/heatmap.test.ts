@@ -4,8 +4,8 @@ import {
   buildSpendingHeatmapGrid,
   getHeatmapWindows,
   getIntensityLevel,
-  isInternalTransfer,
 } from "../heatmap.ts";
+import { isInternalTransfer } from "../transactions.ts";
 import type { Transaction } from "../types.ts";
 
 describe("heatmap intensity levels", () => {
