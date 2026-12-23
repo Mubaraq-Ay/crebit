@@ -51,6 +51,7 @@ export function DashboardView() {
     statement,
     currency,
     hydrated,
+    storageError,
     importStatement,
     updateTransaction,
     setCurrency,
@@ -258,7 +259,7 @@ export function DashboardView() {
                 type="button"
                 disabled={isImporting}
                 onClick={() => {
-                  clearStatement();
+                  if (!clearStatement()) return;
                   setImportNotice(null);
                   setImportError(null);
                   setDateRange({ preset: "all" });
@@ -290,6 +291,11 @@ export function DashboardView() {
       </header>
 
       <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-10">
+        {storageError && (
+          <p role="alert" className="mb-4 rounded-xl border border-accent-border bg-accent-soft px-4 py-3 text-sm text-ink">
+            {storageError}
+          </p>
+        )}
         {!hydrated ? (
           <div className="space-y-4">
             <div className="h-8 w-52 rounded-lg bg-surface-muted" />

@@ -19,6 +19,8 @@ Dashboard and PDF monetary totals exclude transactions identified as internal tr
 
 Import processing and export generation run in the browser. Crebit attempts to save normalized transactions, the statement filename, and your currency preference to this browser's local storage. Use the dashboard's clear control to remove that saved data. Downloaded reports are separate files in your browser's download location. Delete them there when you no longer need them.
 
+If saving fails, Crebit shows a warning and keeps the current statement open for analysis and export. Reloading may restore an older saved version or an empty dashboard. If clearing fails, the statement stays open and you can retry.
+
 ## Import limits
 
 - PDF extraction expects selectable text and recognizable transaction rows. Scanned PDFs require another export format.

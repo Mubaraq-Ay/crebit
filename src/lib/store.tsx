@@ -9,20 +9,25 @@ import {
 } from "react";
 import type { CurrencyCode, StatementData, Transaction } from "@/lib/types";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import {
+  LEGACY_CURRENCY_KEY,
+  readSavedStatement,
+  removeSavedStatement,
+  saveStatement,
+  STORAGE_KEY,
+  type SavedStatement,
+} from "@/lib/statement-storage";
 
-const STORAGE_KEY = "crebit.statement.v1";
-const CURRENCY_STORAGE_KEY = "crebit.currency.v1";
-
-interface StoreSnapshot {
-  statement: StatementData | null;
-  manualCurrency: CurrencyCode | null;
+interface StoreSnapshot extends SavedStatement {
   hydrated: boolean;
+  storageError: string | null;
 }
 
 const SERVER_SNAPSHOT: StoreSnapshot = {
   statement: null,
   manualCurrency: null,
   hydrated: false,
+  storageError: null,
 };
 
 let cachedClientSnapshot: StoreSnapshot | null = null;
@@ -30,25 +35,16 @@ const listeners = new Set<() => void>();
 
 function readFromStorage(): StoreSnapshot {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    let statement: StatementData | null = null;
-    if (raw) {
-      const parsed = JSON.parse(raw) as StatementData;
-      if (parsed && Array.isArray(parsed.transactions)) {
-        statement = parsed;
-      }
-    }
-    const savedCurrency = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
     return {
-      statement,
-      manualCurrency: savedCurrency ? (savedCurrency as CurrencyCode) : null,
+      ...readSavedStatement(window.localStorage),
       hydrated: true,
+      storageError: null,
     };
   } catch {
     return {
-      statement: null,
-      manualCurrency: null,
+      ...(cachedClientSnapshot ?? SERVER_SNAPSHOT),
       hydrated: true,
+      storageError: "Crebit could not read browser storage. Import a statement to continue.",
     };
   }
 }
@@ -65,10 +61,20 @@ function emit(next: StoreSnapshot) {
   listeners.forEach((listener) => listener());
 }
 
+function saveAndPublish(snapshot: SavedStatement) {
+  let storageError = null;
+  try {
+    saveStatement(window.localStorage, snapshot);
+  } catch {
+    storageError = "Crebit could not save these changes in this browser. Reloading may restore an older version or an empty dashboard.";
+  }
+  emit({ ...snapshot, hydrated: true, storageError });
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === CURRENCY_STORAGE_KEY) {
+    if (event.key === null || event.key === STORAGE_KEY || event.key === LEGACY_CURRENCY_KEY) {
       emit(readFromStorage());
     }
   };
@@ -83,13 +89,14 @@ interface StatementContextValue {
   statement: StatementData | null;
   currency: CurrencyCode;
   hydrated: boolean;
+  storageError: string | null;
   importStatement: (data: StatementData) => void;
   updateTransaction: (
     id: string,
     patch: Partial<Omit<Transaction, "id">>
   ) => void;
   setCurrency: (code: CurrencyCode) => void;
-  clearStatement: () => void;
+  clearStatement: () => boolean;
 }
 
 const StatementContext = createContext<StatementContextValue | null>(null);
@@ -102,16 +109,9 @@ export function StatementProvider({ children }: { children: ReactNode }) {
   );
 
   const importStatement = useCallback((data: StatementData) => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      window.localStorage.removeItem(CURRENCY_STORAGE_KEY);
-    } catch {
-      // Ignore storage quota or privacy-mode errors.
-    }
-    emit({
+    saveAndPublish({
       statement: data,
       manualCurrency: null,
-      hydrated: true,
     });
   }, []);
 
@@ -137,15 +137,9 @@ export function StatementProvider({ children }: { children: ReactNode }) {
         ...current.statement,
         transactions: nextTransactions,
       };
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextStatement));
-      } catch {
-        // Ignore storage errors.
-      }
-      emit({
-        ...current,
+      saveAndPublish({
         statement: nextStatement,
-        hydrated: true,
+        manualCurrency: current.manualCurrency,
       });
     },
     []
@@ -154,30 +148,30 @@ export function StatementProvider({ children }: { children: ReactNode }) {
   const setCurrency = useCallback((code: CurrencyCode) => {
     const normalized = code.toUpperCase() as CurrencyCode;
     const current = getClientSnapshot();
-    try {
-      window.localStorage.setItem(CURRENCY_STORAGE_KEY, normalized);
-    } catch {
-      // Ignore storage errors.
-    }
-    emit({
-      ...current,
+    if (!current.statement) return;
+    saveAndPublish({
+      statement: current.statement,
       manualCurrency: normalized,
-      hydrated: true,
     });
   }, []);
 
   const clearStatement = useCallback(() => {
     try {
-      window.localStorage.removeItem(STORAGE_KEY);
-      window.localStorage.removeItem(CURRENCY_STORAGE_KEY);
+      removeSavedStatement(window.localStorage);
     } catch {
-      // Ignore storage errors.
+      emit({
+        ...getClientSnapshot(),
+        storageError: "Crebit could not clear saved data. The statement remains open. Try clearing it again.",
+      });
+      return false;
     }
     emit({
       statement: null,
       manualCurrency: null,
       hydrated: true,
+      storageError: null,
     });
+    return true;
   }, []);
 
   const currency: CurrencyCode =
@@ -189,6 +183,7 @@ export function StatementProvider({ children }: { children: ReactNode }) {
         statement: snapshot.statement,
         currency,
         hydrated: snapshot.hydrated,
+        storageError: snapshot.storageError,
         importStatement,
         updateTransaction,
         setCurrency,
