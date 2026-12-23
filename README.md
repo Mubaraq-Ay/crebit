@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# Crebit
 
-## Getting Started
+**Your money, made clear.**
 
-First, run the development server:
+Crebit analyzes bank statements in your browser. Import a PDF, Excel workbook, or CSV to review income, expenditure, net cash flow, spending categories, and recent transactions. Filter the dashboard by date and download the matching transactions as CSV or a financial summary as PDF.
 
-```bash
+## Run locally
+
+Use Node.js 22 or later and npm.
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) and choose **Analyze statement**. You can also open the dashboard directly at `/dashboard`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Statements and reports
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Supported imports include text-based PDF, Excel (.xlsx and .xls), and CSV.
+- Crebit uses NGN when currency is unspecified, supports manual currency correction, and rejects detected currency conflicts. It performs no currency conversion.
+- CSV exports contain the filtered transaction rows. PDF exports contain the overview, spending breakdown, and grouped cash flow for the selected period.
 
-## Learn More
+See [Importing statements and downloading reports](docs/reports.md) for file formats, filtering, and import limitations.
 
-To learn more about Next.js, take a look at the following resources:
+## Privacy
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Crebit has no account, database, telemetry, or statement upload endpoint. The browser parses the selected file, calculates the dashboard, and generates downloads locally. Normalized statement data and currency preferences are saved to browser local storage when available. The dashboard's clear control removes the saved data. Downloaded files remain wherever your browser saved them.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Development checks
 
-## Deploy on Vercel
+```sh
+npm test
+npm run lint
+npm run build
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The Next.js routes live in `src/app`, the landing page and dashboard components in `src/components`, and parsing, calculations, browser storage, and exports in `src/lib`.

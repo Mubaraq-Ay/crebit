@@ -11,6 +11,11 @@ import {
 import { CrebitLogo } from "@/components/crebit-logo";
 import { SUPPORTED_CURRENCIES } from "@/lib/currency";
 import {
+  createFinancialReportPdf,
+  createTransactionsCsv,
+  downloadReport,
+} from "@/lib/report-export";
+import {
   ACCEPTED_STATEMENT_EXTENSIONS,
   parseStatementFile,
 } from "@/lib/statement-parser";
@@ -57,6 +62,7 @@ export function DashboardView() {
   const [importError, setImportError] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState<DateRangeFilter>({ preset: "all" });
   const [groupingOverride, setGroupingOverride] = useState<TimeGrouping | null>(
     null
@@ -108,11 +114,44 @@ export function DashboardView() {
     [filteredTransactions]
   );
 
+  const handleExport = (format: "csv" | "pdf") => {
+    if (!filteredTransactions.length || importInProgress.current) return;
+    setExportError(null);
+
+    try {
+      const { minDate, maxDate } = getAvailableDateBounds(filteredTransactions);
+      const dateSuffix = minDate === maxDate ? minDate : minDate + "_to_" + maxDate;
+      if (format === "csv") {
+        downloadReport(
+          createTransactionsCsv(filteredTransactions, currency),
+          "text/csv;charset=utf-8",
+          "crebit-transactions-" + dateSuffix + ".csv"
+        );
+        return;
+      }
+      downloadReport(
+        createFinancialReportPdf({
+          currency,
+          period: minDate === maxDate ? String(minDate) : minDate + " to " + maxDate,
+          overview,
+          categories: categoryBreakdown,
+          buckets,
+          grouping: activeGrouping,
+        }),
+        "application/pdf",
+        "crebit-report-" + dateSuffix + ".pdf"
+      );
+    } catch {
+      setExportError("Could not create the report. Please try again.");
+    }
+  };
+
   const handleFile = async (file: File) => {
     if (importInProgress.current) return;
     importInProgress.current = true;
     setImportError(null);
     setImportNotice(null);
+    setExportError(null);
     setIsImporting(true);
     try {
       const result = await parseStatementFile(file);
@@ -276,7 +315,7 @@ export function DashboardView() {
         ) : (
           <div className="space-y-6">
             <div className="flex flex-col gap-4 border-b border-border pb-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h1 className="text-[26px] font-semibold tracking-[-0.03em] text-ink sm:text-[30px]">
                     Dashboard
@@ -285,6 +324,19 @@ export function DashboardView() {
                     {statement.fileName} · {statement.transactions.length}{" "}
                     transactions · Detected {statement.detectedCurrency}
                   </p>
+                </div>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Download reports">
+                  {(["csv", "pdf"] as const).map((format) => (
+                    <button
+                      key={format}
+                      type="button"
+                      disabled={isImporting || filteredTransactions.length === 0}
+                      onClick={() => handleExport(format)}
+                      className="inline-flex h-8 items-center rounded-full border border-border bg-surface px-3 text-[13px] font-medium text-ink shadow-card transition-colors hover:border-border-strong disabled:opacity-50"
+                    >
+                      Download {format.toUpperCase()}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -295,8 +347,11 @@ export function DashboardView() {
                 onChange={(next) => {
                   setDateRange(next);
                   setGroupingOverride(null);
+                  setExportError(null);
                 }}
               />
+
+              {exportError && <p role="alert" className="text-[13px] text-accent">{exportError}</p>}
 
               {importError && (
                 <div
