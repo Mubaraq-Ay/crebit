@@ -4,6 +4,7 @@ import {
   UserRemove01Icon,
   EyeIcon,
 } from "@hugeicons/core-free-icons";
+import { Reveal } from "@/components/reveal";
 
 const PRINCIPLES = [
   {
@@ -31,7 +32,7 @@ export function PrivacySection() {
     <section id="privacy" className="scroll-mt-24 border-t border-border py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-5">
+          <Reveal className="lg:col-span-5">
             <p className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-accent">
               Privacy philosophy
             </p>
@@ -43,16 +44,17 @@ export function PrivacySection() {
               life. Crebit is built on a simple principle: financial clarity
               shouldn&apos;t require giving up control of your data.
             </p>
-          </div>
+          </Reveal>
 
           <div className="lg:col-span-7">
             <div className="divide-y divide-border border-y border-border">
-              {PRINCIPLES.map((item) => (
-                <div
+              {PRINCIPLES.map((item, idx) => (
+                <Reveal
                   key={item.title}
-                  className="flex gap-4 py-6 sm:gap-5 sm:py-7"
+                  delay={idx * 85}
+                  className="group flex gap-4 py-6 sm:gap-5 sm:py-7"
                 >
-                  <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-ink shadow-card">
+                  <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-ink shadow-card transition-all duration-200 group-hover:border-accent-border group-hover:bg-accent-soft group-hover:text-accent">
                     <HugeiconsIcon
                       icon={item.icon}
                       size={19}
@@ -67,7 +69,7 @@ export function PrivacySection() {
                       {item.description}
                     </p>
                   </div>
-                </div>
+                </Reveal>
               ))}
             </div>
           </div>

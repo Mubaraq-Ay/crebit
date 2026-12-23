@@ -18,19 +18,28 @@ export function Hero({ onAnalyzeClick }: HeroProps) {
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-12">
           <div className="lg:col-span-8">
-            <h1 className="text-[clamp(2.75rem,6.4vw,5.25rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-ink">
+            <h1
+              className="animate-hero-in text-[clamp(2.75rem,6.4vw,5.25rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-ink"
+              style={{ animationDelay: "40ms" }}
+            >
               Your money,
               <br />
               made <span className="text-accent">clear.</span>
             </h1>
 
-            <p className="mt-6 max-w-xl text-[17px] leading-[1.6] text-ink-secondary sm:text-[18.5px]">
+            <p
+              className="animate-hero-in mt-6 max-w-xl text-[17px] leading-[1.6] text-ink-secondary sm:text-[18.5px]"
+              style={{ animationDelay: "120ms" }}
+            >
               Upload your bank statement and discover where your money goes.
               Understand your spending, track your income and uncover patterns
               in your finances.
             </p>
 
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <div
+              className="animate-hero-in mt-9 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4"
+              style={{ animationDelay: "200ms" }}
+            >
               <button
                 type="button"
                 onClick={onAnalyzeClick}
@@ -59,7 +68,10 @@ export function Hero({ onAnalyzeClick }: HeroProps) {
               </a>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-ink-muted">
+            <div
+              className="animate-hero-in mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-ink-muted"
+              style={{ animationDelay: "270ms" }}
+            >
               <span className="inline-flex items-center gap-1.5">
                 <HugeiconsIcon icon={File02Icon} size={15} strokeWidth={1.7} />
                 <span>PDF and Excel supported</span>
@@ -74,7 +86,10 @@ export function Hero({ onAnalyzeClick }: HeroProps) {
             </div>
           </div>
 
-          <div className="lg:col-span-4 lg:pb-2">
+          <div
+            className="animate-hero-in lg:col-span-4 lg:pb-2"
+            style={{ animationDelay: "240ms" }}
+          >
             <div className="border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-1">
               <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
                 Privacy-first by design

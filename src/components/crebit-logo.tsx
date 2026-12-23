@@ -1,6 +1,6 @@
 export function CrebitLogo({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+    <span className={`group inline-flex items-center gap-2.5 select-none ${className}`}>
       <svg
         width="24"
         height="24"
@@ -8,7 +8,7 @@ export function CrebitLogo({ className = "" }: { className?: string }) {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="shrink-0"
+        className="shrink-0 transition-transform duration-200 group-hover:scale-105"
       >
         <rect width="24" height="24" rx="7" fill="#181715" />
         <path
@@ -17,7 +17,13 @@ export function CrebitLogo({ className = "" }: { className?: string }) {
           strokeWidth="2.2"
           strokeLinecap="round"
         />
-        <circle cx="16.2" cy="12" r="1.9" fill="#E05A1E" />
+        <circle
+          cx="16.2"
+          cy="12"
+          r="1.9"
+          fill="#E05A1E"
+          className="transition-transform duration-200 group-hover:translate-x-[0.8px]"
+        />
       </svg>
       <span className="text-[17px] font-semibold tracking-[-0.03em] text-ink">
         crebit

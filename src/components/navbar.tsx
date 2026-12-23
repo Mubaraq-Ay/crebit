@@ -93,7 +93,7 @@ export function Navbar({ onAnalyzeClick }: NavbarProps) {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-border bg-canvas px-5 pb-5 pt-3 md:hidden">
+        <div className="animate-drawer-in border-t border-border bg-canvas px-5 pb-5 pt-3 md:hidden">
           <nav aria-label="Mobile" className="flex flex-col gap-1">
             <a
               href="#preview"

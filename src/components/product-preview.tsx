@@ -29,6 +29,7 @@ import {
   formatCurrency,
   formatCompactCurrency,
 } from "@/lib/sample-data";
+import { Reveal } from "@/components/reveal";
 
 const TIMEFRAME_ORDER: TimeframeKey[] = ["6m", "3m", "1m"];
 
@@ -109,10 +110,13 @@ export function ProductPreview() {
       className="scroll-mt-24 border-t border-border bg-surface-subtle/60 py-16 sm:py-24"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <Reveal className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-accent-border bg-accent-soft px-3 py-1 text-[12px] font-medium text-accent">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+              <span
+                className="animate-soft-pulse h-1.5 w-1.5 rounded-full bg-accent"
+                aria-hidden="true"
+              />
               <span>Illustrative sample data</span>
             </div>
             <h2 className="mt-4 text-[clamp(1.75rem,3.2vw,2.35rem)] font-semibold tracking-[-0.03em] text-ink">
@@ -152,9 +156,10 @@ export function ProductPreview() {
               );
             })}
           </div>
-        </div>
+        </Reveal>
 
         {/* Dashboard frame */}
+        <Reveal delay={90}>
         <div className="rounded-2xl border border-border bg-canvas p-4 shadow-elevated sm:p-6">
           {/* Top chrome */}
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
@@ -180,8 +185,11 @@ export function ProductPreview() {
           </div>
 
           {/* KPI row */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <article className="rounded-xl border border-border bg-surface p-4 shadow-card transition-colors hover:border-border-strong">
+          <div
+            key={`kpis-${timeframe}`}
+            className="animate-panel-swap grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <article className="rounded-xl border border-border bg-surface p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong">
               <div className="flex items-center justify-between">
                 <p className="text-[13px] font-medium text-ink-secondary">
                   Total income
@@ -198,7 +206,7 @@ export function ProductPreview() {
               </p>
             </article>
 
-            <article className="rounded-xl border border-border bg-surface p-4 shadow-card transition-colors hover:border-border-strong">
+            <article className="rounded-xl border border-border bg-surface p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong">
               <div className="flex items-center justify-between">
                 <p className="text-[13px] font-medium text-ink-secondary">
                   Total expenses
@@ -215,7 +223,7 @@ export function ProductPreview() {
               </p>
             </article>
 
-            <article className="rounded-xl border border-border bg-surface p-4 shadow-card transition-colors hover:border-border-strong">
+            <article className="rounded-xl border border-border bg-surface p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong">
               <div className="flex items-center justify-between">
                 <p className="text-[13px] font-medium text-ink-secondary">
                   Net cash flow
@@ -232,7 +240,7 @@ export function ProductPreview() {
               </p>
             </article>
 
-            <article className="rounded-xl border border-border bg-surface p-4 shadow-card transition-colors hover:border-border-strong">
+            <article className="rounded-xl border border-border bg-surface p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong">
               <div className="flex items-center justify-between">
                 <p className="text-[13px] font-medium text-ink-secondary">
                   Transactions
@@ -514,7 +522,10 @@ export function ProductPreview() {
           </div>
 
           {/* Short Financial Insight */}
-          <div className="mt-4 flex flex-col gap-3 rounded-xl border border-accent-border bg-accent-soft/75 p-4 sm:flex-row sm:items-start sm:gap-3.5">
+          <div
+            key={`insight-${timeframe}`}
+            className="animate-panel-swap mt-4 flex flex-col gap-3 rounded-xl border border-accent-border bg-accent-soft/75 p-4 sm:flex-row sm:items-start sm:gap-3.5"
+          >
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-accent shadow-card">
               <HugeiconsIcon icon={Idea01Icon} size={17} strokeWidth={1.85} />
             </span>
@@ -531,11 +542,14 @@ export function ProductPreview() {
             </div>
           </div>
         </div>
+        </Reveal>
 
-        <p className="mt-4 text-center text-[12.5px] text-ink-muted">
-          All numbers, charts, and insights shown above are illustrative sample
-          data for preview purposes only.
-        </p>
+        <Reveal delay={140}>
+          <p className="mt-4 text-center text-[12.5px] text-ink-muted">
+            All numbers, charts, and insights shown above are illustrative sample
+            data for preview purposes only.
+          </p>
+        </Reveal>
       </div>
     </section>
   );
